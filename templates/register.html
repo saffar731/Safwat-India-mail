@@ -1,22 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Join Safwat India</title><script src="https://cdn.tailwindcss.com"></script></head>
-<body class="bg-[#020617] flex items-center justify-center min-h-screen p-6 text-slate-200">
-    <div class="w-full max-w-md bg-slate-900/60 border border-slate-800 p-12 rounded-[3.5rem] backdrop-blur-2xl">
+<head>
+    <meta charset="UTF-8">
+    <title>Join Family | Safwat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0b1120] text-slate-200 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-md p-10 bg-slate-900 border border-slate-800 rounded-[3rem] shadow-2xl">
         <div class="text-center mb-10">
-            <h1 class="text-4xl font-black text-indigo-600 italic tracking-tighter mb-2">SAFWAT INDIA</h1>
-            <p class="text-[10px] text-slate-500 font-black uppercase tracking-[0.3em]">Registration</p>
+            <h1 class="text-3xl font-black italic uppercase tracking-tighter text-white">Safwat India</h1>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mt-2">Registration</p>
         </div>
-        {% with msgs = get_flashed_messages() %}{% if msgs %}{% for m in msgs %}<p class="mb-4 text-red-500 text-xs text-center font-bold">{{ m }}</p>{% endfor %}{% endif %}{% endwith %}
-        <form action="/register" method="POST" class="space-y-6">
-            <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden focus-within:ring-2 ring-indigo-600">
-                <input name="username" placeholder="Choose Username" class="bg-transparent w-full p-5 outline-none">
-                <div class="bg-slate-900 px-5 py-2 text-[10px] text-slate-600 font-black uppercase border-t border-slate-800">@safwatindia.com</div>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="mb-4 text-red-400 text-xs font-bold text-center uppercase">{{ messages[0] }}</div>
+          {% endif %}
+        {% endwith %}
+
+        <form action="/register" method="POST" class="space-y-4">
+            <div>
+                <label class="text-[10px] font-black uppercase text-slate-500 ml-4">Choose Username</label>
+                <input type="text" name="username" class="w-full bg-slate-950 border border-slate-800 p-4 rounded-2xl outline-none focus:ring-1 ring-indigo-500 transition" placeholder="e.g. codingbrothers" required>
+                <p class="text-[10px] text-slate-600 mt-1 ml-4 italic">@safwatindia.com will be added automatically</p>
             </div>
-            <input name="password" type="password" placeholder="Password" class="w-full bg-slate-950 border border-slate-800 p-5 rounded-2xl outline-none focus:ring-2 ring-indigo-600">
-            <button class="w-full bg-indigo-600 py-5 rounded-2xl font-black text-white shadow-xl shadow-indigo-600/30">JOIN FAMILY</button>
+            <div>
+                <label class="text-[10px] font-black uppercase text-slate-500 ml-4">Password</label>
+                <input type="password" name="password" class="w-full bg-slate-950 border border-slate-800 p-4 rounded-2xl outline-none focus:ring-1 ring-indigo-500 transition" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-4 rounded-2xl transition shadow-lg shadow-indigo-600/20 uppercase tracking-widest">Join Family</button>
         </form>
-        <p class="text-center mt-8 text-xs text-slate-600">Already a member? <a href="/login" class="text-indigo-500 font-bold hover:underline">Log in</a></p>
+        
+        <p class="text-center mt-8 text-xs text-slate-500">
+            Already a member? <a href="/login" class="text-indigo-400 font-bold hover:underline">Log in</a>
+        </p>
     </div>
 </body>
 </html>
