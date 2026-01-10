@@ -8,9 +8,10 @@ from upstash_redis import Redis
 from datetime import datetime
 
 app = Flask(__name__, template_folder='../templates')
-app.config['SECRET_KEY'] = 'safwat_india_fixed_2026'
+app.config['SECRET_KEY'] = 'safwat_ultra_fixed_786'
 
-# Initialize Redis using Vercel Environment Variables
+# Connection to Vercel KV
+# Vercel automatically provides KV_REST_API_URL and KV_REST_API_TOKEN
 redis = Redis.from_env()
 
 login_manager = LoginManager(app)
@@ -18,8 +19,8 @@ login_manager.login_view = 'login'
 
 class User(UserMixin):
     def __init__(self, user_data):
-        self.id = user_data['id']
-        self.email = user_data['email']
+        self.id = user_data.get('id')
+        self.email = user_data.get('email')
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -31,14 +32,14 @@ def load_user(user_id):
 def dashboard():
     all_msgs = redis.lrange('messages', 0, -1) or []
     inbox = [m for m in all_msgs if m['recipient'] == current_user.email]
-    return render_template('dashboard.html', emails=reversed(inbox))
+    return render_template('dashboard.html', emails=inbox)
 
 @app.route('/sent')
 @login_required
 def sent():
     all_msgs = redis.lrange('messages', 0, -1) or []
     outbox = [m for m in all_msgs if m['sender'] == current_user.email]
-    return render_template('sent.html', emails=reversed(outbox))
+    return render_template('sent.html', emails=outbox)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -47,7 +48,7 @@ def register():
         email = f"{username}@safwatindia.com"
         
         if redis.hget('email_to_id', email):
-            flash("This ID is already taken")
+            flash("ID already exists!")
             return redirect(url_for('register'))
         
         user_id = str(uuid.uuid4())
@@ -71,7 +72,7 @@ def login():
             if user_data and check_password_hash(user_data['password'], request.form.get('password')):
                 login_user(User(user_data), remember=True)
                 return redirect(url_for('dashboard'))
-        flash("Invalid credentials")
+        flash("Invalid Login Details")
     return render_template('login.html')
 
 @app.route('/send', methods=['POST'])
@@ -80,7 +81,7 @@ def send_mail():
     file = request.files.get('attachment')
     file_url = None
     if file and file.filename != '':
-        # Use your custom token name 'safwat'
+        # Using your 'safwat' token
         blob = put(file.filename, file.read(), {
             "access": "public", 
             "token": os.environ.get('safwat')
@@ -93,7 +94,7 @@ def send_mail():
         "subject": request.form.get('subject'),
         "body": request.form.get('body'),
         "file_url": file_url,
-        "time": datetime.now().strftime("%H:%M")
+        "time": datetime.now().strftime("%d %b, %H:%M")
     }
     redis.lpush('messages', message)
     return redirect(url_for('dashboard'))
