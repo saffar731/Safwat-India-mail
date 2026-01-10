@@ -18,14 +18,16 @@
 
     <aside class="sidebar-pill flex flex-col items-center py-8">
         <div class="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center mb-10 shadow-lg">
-            <span class="text-white font-black italic">s</span>
+            <span class="text-white font-black italic">S</span>
         </div>
         <nav class="flex flex-col space-y-8 items-center flex-1">
             <a href="/" class="w-12 h-12 flex items-center justify-center rounded-2xl active-pill"><i data-lucide="inbox"></i></a>
             <a href="/sent" class="text-slate-500 hover:text-indigo-400 transition"><i data-lucide="send"></i></a>
             <button @click="composeOpen = true" class="text-slate-500 hover:text-white transition"><i data-lucide="plus-square"></i></button>
+            <a href="#" class="text-slate-500"><i data-lucide="star"></i></a>
+            <a href="#" class="text-slate-500"><i data-lucide="settings"></i></a>
         </nav>
-        <a href="/logout" class="text-red-400 mb-4 hover:scale-110 transition"><i data-lucide="log-out"></i></a>
+        <a href="/logout" class="text-red-400 mb-4"><i data-lucide="log-out"></i></a>
     </aside>
 
     <main class="flex-1 custom-scroll p-12">
@@ -33,19 +35,22 @@
             <h2 class="text-4xl font-black mb-12 uppercase italic tracking-tighter text-white">Inbox</h2>
             <div class="space-y-6 pb-40">
                 {% for m in emails %}
-                <div class="bg-slate-900/40 border border-slate-800 p-8 rounded-[2.5rem] hover:border-slate-700 transition">
+                <div class="bg-slate-900/60 border border-slate-800 p-8 rounded-[2.5rem] backdrop-blur-md">
                     <div class="flex justify-between mb-4">
-                        <span class="text-indigo-400 font-bold text-xs uppercase">From: {{ m.sender }}</span>
-                        <span class="text-xs text-slate-600 font-mono">{{ m.time_str }}</span>
+                        <span class="text-indigo-400 font-bold text-xs">FROM: {{ m.sender }}</span>
+                        <span class="text-xs text-slate-600 font-mono">{{ m.time_display }}</span>
                     </div>
                     <h3 class="text-2xl font-bold text-white mb-2">{{ m.subject }}</h3>
                     <p class="text-slate-400 text-sm leading-relaxed">{{ m.body }}</p>
                     {% if m.file_url %}
-                    <a href="{{ m.file_url }}" target="_blank" class="mt-4 inline-block text-xs font-bold text-indigo-400 border-b border-indigo-400/20">📎 VIEW ATTACHMENT</a>
+                    <a href="{{ m.file_url }}" target="_blank" class="mt-4 inline-block text-[10px] font-bold text-indigo-400 border border-indigo-400/30 px-3 py-1 rounded-full hover:bg-indigo-400/10">📎 ATTACHMENT</a>
                     {% endif %}
                 </div>
                 {% else %}
-                <p class="text-center py-20 opacity-20 italic font-bold">INBOX EMPTY</p>
+                <div class="text-center py-20 opacity-20">
+                    <i data-lucide="mail-warning" class="mx-auto w-12 h-12 mb-4"></i>
+                    <p class="italic font-bold uppercase">No incoming mail</p>
+                </div>
                 {% endfor %}
             </div>
         </div>
@@ -53,14 +58,18 @@
 
     <div x-show="composeOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4" x-cloak>
         <div class="bg-slate-900 border border-slate-800 w-full max-w-lg p-10 rounded-[3rem]">
+            <h3 class="text-xl font-black mb-6 italic text-white">NEW MESSAGE</h3>
             <form action="/send" method="POST" enctype="multipart/form-data" class="space-y-4">
-                <input name="recipient" placeholder="Recipient @safwatindia.com" class="w-full bg-slate-950 p-4 rounded-2xl border border-slate-800 outline-none text-white focus:ring-1 ring-indigo-500" required>
-                <input name="subject" placeholder="Subject" class="w-full bg-slate-950 p-4 rounded-2xl border border-slate-800 outline-none text-white focus:ring-1 ring-indigo-500" required>
-                <textarea name="body" placeholder="Message" rows="4" class="w-full bg-slate-950 p-4 rounded-2xl border border-slate-800 outline-none text-white focus:ring-1 ring-indigo-500" required></textarea>
-                <input type="file" name="attachment" class="text-xs text-slate-500">
-                <div class="flex space-x-2">
-                    <button type="submit" class="flex-1 bg-indigo-600 p-4 rounded-2xl font-bold uppercase tracking-widest">Send</button>
-                    <button type="button" @click="composeOpen = false" class="bg-slate-800 px-6 rounded-2xl uppercase font-bold text-xs">X</button>
+                <input name="recipient" placeholder="Recipient @safwatindia.com" class="w-full bg-slate-950 p-4 rounded-2xl border border-slate-800 outline-none text-white focus:border-indigo-500" required>
+                <input name="subject" placeholder="Subject" class="w-full bg-slate-950 p-4 rounded-2xl border border-slate-800 outline-none text-white focus:border-indigo-500" required>
+                <textarea name="body" placeholder="Write your message..." rows="4" class="w-full bg-slate-950 p-4 rounded-2xl border border-slate-800 outline-none text-white focus:border-indigo-500" required></textarea>
+                <div class="flex items-center space-x-2 text-xs text-slate-500">
+                    <i data-lucide="paperclip" class="w-4 h-4"></i>
+                    <input type="file" name="attachment">
+                </div>
+                <div class="flex space-x-2 pt-4">
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 p-4 rounded-2xl font-bold transition">SEND</button>
+                    <button type="button" @click="composeOpen = false" class="bg-slate-800 px-6 rounded-2xl font-bold">X</button>
                 </div>
             </form>
         </div>
