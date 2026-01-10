@@ -1,4 +1,5 @@
 flask
 flask-login
 vercel-blob
+vercel-kv
 werkzeug
