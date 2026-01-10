@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safwat Mail | Ultra Modern</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        body { background-color: #0f111a; } /* Deepest midnight blue */
+        .sidebar-rail { background: #161926; }
+        .active-glow { background: #6366f1; box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+    </style>
+</head>
+<body class="text-slate-300 font-sans selection:bg-indigo-500/30" x-data="{ composeOpen: false }">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <aside class="w-20 sidebar-rail border-r border-slate-800/50 flex flex-col items-center py-8 justify-between z-50">
+            <div class="flex flex-col items-center space-y-8">
+                <div class="w-12 h-12 bg-gradient-to-tr from-indigo-600 to-blue-500 rounded-full flex items-center justify-center shadow-lg">
+                    <span class="text-white font-black text-xl italic">S</span>
+                </div>
+
+                <nav class="flex flex-col space-y-6">
+                    <a href="/" class="group relative flex items-center justify-center w-12 h-12 rounded-2xl transition-all {% if request.path == '/' %} active-glow text-white {% else %} hover:bg-slate-800 text-slate-500 hover:text-white {% endif %}">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
+                        <span class="absolute left-24 bg-slate-800 text-white text-[10px] px-3 py-1 rounded hidden group-hover:block whitespace-nowrap font-bold uppercase tracking-widest">Inbox</span>
+                    </a>
+
+                    <a href="/sent" class="group relative flex items-center justify-center w-12 h-12 rounded-2xl transition-all {% if request.path == '/sent' %} active-glow text-white {% else %} hover:bg-slate-800 text-slate-500 hover:text-white {% endif %}">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                        <span class="absolute left-24 bg-slate-800 text-white text-[10px] px-3 py-1 rounded hidden group-hover:block whitespace-nowrap font-bold uppercase tracking-widest">Sent</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="flex flex-col items-center space-y-6">
+                <button @click="composeOpen = true" class="w-12 h-12 bg-slate-800 text-indigo-400 rounded-2xl flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all shadow-xl">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                </button>
+                
+                <a href="/logout" class="w-10 h-10 text-slate-600 hover:text-red-400 transition-colors">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-6 h-6 mx-auto"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                </a>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto p-8 lg:p-16">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <div x-show="composeOpen" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div @click.away="composeOpen = false" class="bg-[#1c1f2e] border border-slate-800 rounded-[2rem] w-full max-w-xl p-10 shadow-2xl">
+            <h2 class="text-xl font-black text-white mb-8 tracking-tighter italic uppercase">New Message</h2>
+            <form action="/send" method="POST" enctype="multipart/form-data" class="space-y-5">
+                <input name="recipient" type="email" placeholder="To: @safwatindia.com" class="w-full bg-slate-900/50 border border-slate-800 p-4 rounded-xl outline-none focus:ring-1 ring-indigo-500 transition" required>
+                <input name="subject" type="text" placeholder="Subject" class="w-full bg-slate-900/50 border border-slate-800 p-4 rounded-xl outline-none" required>
+                <textarea name="body" rows="4" placeholder="Your message..." class="w-full bg-slate-900/50 border border-slate-800 p-4 rounded-xl outline-none resize-none" required></textarea>
+                <input type="file" name="attachment" class="text-xs text-slate-500 file:bg-slate-800 file:border-0 file:rounded-lg file:text-white file:px-4 file:py-2">
+                <button type="submit" class="w-full bg-indigo-600 py-4 rounded-xl font-black text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/20">SEND 🚀</button>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>

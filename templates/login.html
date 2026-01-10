@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Portal</title><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-[#0f111a] flex items-center justify-center min-h-screen p-6">
+    <div class="w-full max-w-sm bg-[#161926] border border-slate-800 p-10 rounded-[2.5rem] shadow-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-black text-white italic italic">SAFWAT INDIA</h1>
+            <p class="text-[10px] text-indigo-500 font-black uppercase tracking-widest mt-2">Login Required</p>
+        </div>
+        <form action="/login" method="POST" class="space-y-6">
+            <input name="email" type="email" placeholder="Email" class="w-full bg-slate-900/50 border border-slate-800 p-4 rounded-xl text-white outline-none">
+            <input name="password" type="password" placeholder="Password" class="w-full bg-slate-900/50 border border-slate-800 p-4 rounded-xl text-white outline-none">
+            <button class="w-full bg-indigo-600 py-4 rounded-xl font-black text-white shadow-lg">ENTER SYSTEM</button>
+        </form>
+        <p class="text-center mt-6 text-xs text-slate-600">No account? <a href="/register" class="text-indigo-400 font-bold hover:underline">Register</a></p>
+    </div>
+</body>
+</html>

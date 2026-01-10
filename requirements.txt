@@ -1,0 +1,4 @@
+flask
+flask-login
+vercel-blob
+werkzeug
