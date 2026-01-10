@@ -10,15 +10,14 @@ from datetime import datetime
 app = Flask(__name__, template_folder='../templates')
 app.config['SECRET_KEY'] = 'safwat_final_fix_2026'
 
-# --- Database Connection with SSL ---
-def get_db():
-    # Vercel requires sslmode=require for remote databases
-    uri = os.environ.get('DATABASE_URL')
-    if uri and "sslmode=" not in uri:
-        uri += "?sslmode=require"
-    return psycopg2.connect(uri)
+# --- Supabase Connection with SSL and Password ---
+# Tip: It's safer to put this URL in Vercel Environment Variables, but I've formatted it here for you.
+DB_URL = "postgresql://postgres:1a2b3c4d5e6f7g8h@db.lxmehmakdhydaseftcsk.supabase.co:5432/postgres?sslmode=require"
 
-# Initialize Tables
+def get_db():
+    return psycopg2.connect(DB_URL)
+
+# This creates your tables automatically in Supabase so you don't get 500 errors
 def init_db():
     try:
         conn = get_db()
@@ -29,7 +28,7 @@ def init_db():
         cur.close()
         conn.close()
     except Exception as e:
-        print(f"Database Initialization Error: {e}")
+        print(f"Database Error: {e}")
 
 init_db()
 
@@ -83,7 +82,7 @@ def register():
             conn.close()
             return redirect(url_for('login'))
         except Exception as e:
-            flash(f"Registration Error: {str(e)}")
+            flash(f"Error: {str(e)}")
             return redirect(url_for('register'))
     return render_template('register.html')
 
@@ -91,17 +90,19 @@ def register():
 def login():
     if request.method == 'POST':
         email = request.form.get('email').lower().strip()
-        conn = get_db()
-        cur = conn.cursor()
-        cur.execute('SELECT id, email, password FROM users WHERE email = %s', (email,))
-        user_data = cur.fetchone()
-        cur.close()
-        conn.close()
-        
-        if user_data and check_password_hash(user_data[2], request.form.get('password')):
-            login_user(User(user_data[0], user_data[1]), remember=True)
-            return redirect(url_for('dashboard'))
-        flash("Invalid login details")
+        try:
+            conn = get_db()
+            cur = conn.cursor()
+            cur.execute('SELECT id, email, password FROM users WHERE email = %s', (email,))
+            user_data = cur.fetchone()
+            cur.close()
+            conn.close()
+            if user_data and check_password_hash(user_data[2], request.form.get('password')):
+                login_user(User(user_data[0], user_data[1]), remember=True)
+                return redirect(url_for('dashboard'))
+        except:
+            pass
+        flash("Invalid login")
     return render_template('login.html')
 
 @app.route('/send', methods=['POST'])
@@ -110,6 +111,7 @@ def send_mail():
     file = request.files.get('attachment')
     f_url = None
     if file and file.filename != '':
+        # Uses your 'safwat' blob token from environment variables
         blob = put(file.filename, file.read(), {"access": "public", "token": os.environ.get('safwat')})
         f_url = blob['url']
     
