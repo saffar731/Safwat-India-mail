@@ -13,6 +13,7 @@ app.config['SECRET_KEY'] = 'safwat_permanent_2026'
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
+# User object for Flask-Login
 class User(UserMixin):
     def __init__(self, user_data):
         self.id = user_data['id']
@@ -20,24 +21,16 @@ class User(UserMixin):
 
 @login_manager.user_loader
 def load_user(user_id):
-    # Fetch user from Vercel KV
+    # Retrieve user from persistent KV storage
     user_data = kv.hget('users', user_id)
     return User(user_data) if user_data else None
 
 @app.route('/')
 @login_required
 def dashboard():
-    # Fetch all messages and filter for current user
     all_msgs = kv.lrange('messages', 0, -1) or []
     inbox = [m for m in all_msgs if m['recipient'] == current_user.email]
     return render_template('dashboard.html', emails=reversed(inbox))
-
-@app.route('/sent')
-@login_required
-def sent():
-    all_msgs = kv.lrange('messages', 0, -1) or []
-    outbox = [m for m in all_msgs if m['sender'] == current_user.email]
-    return render_template('sent.html', emails=reversed(outbox))
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -45,9 +38,8 @@ def register():
         username = request.form.get('username').lower().strip()
         email = f"{username}@safwatindia.com"
         
-        # Check if email exists in KV
-        existing_id = kv.hget('email_to_id', email)
-        if existing_id:
+        # Check KV for existing email
+        if kv.hget('email_to_id', email):
             flash("ID already exists")
             return redirect(url_for('register'))
         
@@ -57,7 +49,7 @@ def register():
             "email": email,
             "password": generate_password_hash(request.form.get('password'))
         }
-        # Save to KV permanently
+        # Save permanently to Vercel KV
         kv.hset('users', {user_id: user_data})
         kv.hset('email_to_id', {email: user_id})
         return redirect(url_for('login'))
@@ -71,7 +63,8 @@ def login():
         if user_id:
             user_data = kv.hget('users', user_id)
             if user_data and check_password_hash(user_data['password'], request.form.get('password')):
-                login_user(User(user_data), remember=True) # remember=True keeps session alive
+                # remember=True keeps the user logged in even after browser closes/restarts
+                login_user(User(user_data), remember=True)
                 return redirect(url_for('dashboard'))
         flash("Invalid login")
     return render_template('login.html')
@@ -82,6 +75,7 @@ def send_mail():
     file = request.files.get('attachment')
     file_url = None
     if file and file.filename != '':
+        # Using your 'safwat' token for Blob storage
         blob = put(file.filename, file.read(), {
             "access": "public", 
             "token": os.environ.get('safwat')
@@ -96,7 +90,6 @@ def send_mail():
         "file_url": file_url,
         "time": datetime.now().strftime("%H:%M")
     }
-    # Push message to permanent list in KV
     kv.lpush('messages', message)
     return redirect(url_for('dashboard'))
 
