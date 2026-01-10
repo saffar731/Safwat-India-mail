@@ -1,5 +1,5 @@
 flask
 flask-login
 vercel-blob
-vercel-kv
+upstash-redis
 werkzeug
