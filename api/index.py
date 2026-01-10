@@ -8,12 +8,11 @@ from pymongo import MongoClient
 from datetime import datetime
 
 app = Flask(__name__, template_folder='../templates')
-app.config['SECRET_KEY'] = 'safwat_india_mongo_2026'
+app.config['SECRET_KEY'] = 'safwat_permanent_fix_2026'
 
-# --- MongoDB Atlas Connection ---
-# Make sure you add MONGO_URI to your Vercel Environment Variables
+# Connect to MongoDB Atlas via Environment Variable
 client = MongoClient(os.environ.get('MONGO_URI'))
-db = client['safwat_mail_system']
+db = client['safwat_india_db']
 users_col = db['users']
 messages_col = db['messages']
 
@@ -33,16 +32,8 @@ def load_user(user_id):
 @app.route('/')
 @login_required
 def dashboard():
-    # Fetch messages received by current user
     inbox = list(messages_col.find({"recipient": current_user.email}).sort("timestamp", -1))
     return render_template('dashboard.html', emails=inbox)
-
-@app.route('/sent')
-@login_required
-def sent():
-    # Fetch messages sent by current user
-    outbox = list(messages_col.find({"sender": current_user.email}).sort("timestamp", -1))
-    return render_template('sent.html', emails=outbox)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -50,8 +41,9 @@ def register():
         username = request.form.get('username').lower().strip()
         email = f"{username}@safwatindia.com"
         
+        # Checking MongoDB instead of a local file
         if users_col.find_one({"email": email}):
-            flash("This ID is already taken!")
+            flash("This username is already taken")
             return redirect(url_for('register'))
         
         user_id = str(uuid.uuid4())
@@ -68,11 +60,10 @@ def login():
     if request.method == 'POST':
         email = request.form.get('email').lower().strip()
         user_data = users_col.find_one({"email": email})
-        
         if user_data and check_password_hash(user_data['password'], request.form.get('password')):
             login_user(User(user_data), remember=True)
             return redirect(url_for('dashboard'))
-        flash("Invalid Login Credentials")
+        flash("Invalid credentials")
     return render_template('login.html')
 
 @app.route('/send', methods=['POST'])
@@ -81,11 +72,7 @@ def send_mail():
     file = request.files.get('attachment')
     file_url = None
     if file and file.filename != '':
-        # Use the 'safwat' token from Environment Variables
-        blob = put(file.filename, file.read(), {
-            "access": "public", 
-            "token": os.environ.get('safwat')
-        })
+        blob = put(file.filename, file.read(), {"access": "public", "token": os.environ.get('safwat')})
         file_url = blob['url']
 
     messages_col.insert_one({
@@ -95,7 +82,7 @@ def send_mail():
         "body": request.form.get('body'),
         "file_url": file_url,
         "timestamp": datetime.now(),
-        "time_display": datetime.now().strftime("%d %b, %H:%M")
+        "time_str": datetime.now().strftime("%d %b, %H:%M")
     })
     return redirect(url_for('dashboard'))
 
