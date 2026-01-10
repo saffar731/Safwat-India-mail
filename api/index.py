@@ -4,35 +4,44 @@ from flask import Flask, render_template, redirect, url_for, request, flash
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from vercel_blob import put
-from upstash_redis import Redis  # Vercel KV uses this
+from pymongo import MongoClient
 from datetime import datetime
 
 app = Flask(__name__, template_folder='../templates')
-app.config['SECRET_KEY'] = 'safwat_permanent_key_2026'
+app.config['SECRET_KEY'] = 'safwat_mongodb_2026'
 
-# Connect to Vercel KV (Redis)
-# Ensure you have connected the KV storage in your Vercel Dashboard
-redis = Redis.from_env()
+# 1. Connect to MongoDB Atlas
+# You must add 'MONGO_URI' to your Vercel Environment Variables
+client = MongoClient(os.environ.get('MONGO_URI'))
+db = client['safwat_mail']
+users_col = db['users']
+messages_col = db['messages']
 
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
 class User(UserMixin):
     def __init__(self, user_data):
-        self.id = user_data.get('id')
-        self.email = user_data.get('email')
+        self.id = str(user_data['_id'])
+        self.email = user_data['email']
 
 @login_manager.user_loader
 def load_user(user_id):
-    user_data = redis.hget('users', user_id)
+    user_data = users_col.find_one({"_id": user_id})
     return User(user_data) if user_data else None
 
 @app.route('/')
 @login_required
 def dashboard():
-    all_msgs = redis.lrange('messages', 0, -1) or []
-    inbox = [m for m in all_msgs if m['recipient'] == current_user.email]
+    # Find all messages where recipient is the current user
+    inbox = list(messages_col.find({"recipient": current_user.email}).sort("timestamp", -1))
     return render_template('dashboard.html', emails=inbox)
+
+@app.route('/sent')
+@login_required
+def sent():
+    outbox = list(messages_col.find({"sender": current_user.email}).sort("timestamp", -1))
+    return render_template('sent.html', emails=outbox)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -40,20 +49,16 @@ def register():
         username = request.form.get('username').lower().strip()
         email = f"{username}@safwatindia.com"
         
-        # Check KV for existing user
-        if redis.hget('email_to_id', email):
-            flash("This ID is already registered.")
+        if users_col.find_one({"email": email}):
+            flash("ID already exists")
             return redirect(url_for('register'))
         
         user_id = str(uuid.uuid4())
-        user_data = {
-            "id": user_id, 
-            "email": email, 
+        users_col.insert_one({
+            "_id": user_id,
+            "email": email,
             "password": generate_password_hash(request.form.get('password'))
-        }
-        # Save to KV database
-        redis.hset('users', user_id, user_data)
-        redis.hset('email_to_id', email, user_id)
+        })
         return redirect(url_for('login'))
     return render_template('register.html')
 
@@ -61,13 +66,12 @@ def register():
 def login():
     if request.method == 'POST':
         email = request.form.get('email').lower().strip()
-        user_id = redis.hget('email_to_id', email)
-        if user_id:
-            user_data = redis.hget('users', user_id)
-            if user_data and check_password_hash(user_data['password'], request.form.get('password')):
-                login_user(User(user_data), remember=True)
-                return redirect(url_for('dashboard'))
-        flash("Invalid login credentials")
+        user_data = users_col.find_one({"email": email})
+        
+        if user_data and check_password_hash(user_data['password'], request.form.get('password')):
+            login_user(User(user_data), remember=True)
+            return redirect(url_for('dashboard'))
+        flash("Invalid login")
     return render_template('login.html')
 
 @app.route('/send', methods=['POST'])
@@ -76,19 +80,22 @@ def send_mail():
     file = request.files.get('attachment')
     file_url = None
     if file and file.filename != '':
-        # Use your 'safwat' token
-        blob = put(file.filename, file.read(), {"access": "public", "token": os.environ.get('safwat')})
+        # Use your custom 'safwat' token name
+        blob = put(file.filename, file.read(), {
+            "access": "public", 
+            "token": os.environ.get('safwat')
+        })
         file_url = blob['url']
-    
-    msg = {
-        "sender": current_user.email, 
-        "recipient": request.form.get('recipient'), 
-        "subject": request.form.get('subject'), 
-        "body": request.form.get('body'), 
-        "file_url": file_url, 
-        "time": datetime.now().strftime("%d %b, %H:%M")
-    }
-    redis.lpush('messages', msg)
+
+    messages_col.insert_one({
+        "sender": current_user.email,
+        "recipient": request.form.get('recipient').lower().strip(),
+        "subject": request.form.get('subject'),
+        "body": request.form.get('body'),
+        "file_url": file_url,
+        "timestamp": datetime.now(),
+        "time_str": datetime.now().strftime("%d %b, %H:%M")
+    })
     return redirect(url_for('dashboard'))
 
 @app.route('/logout')
