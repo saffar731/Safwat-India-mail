@@ -8,12 +8,12 @@ from pymongo import MongoClient
 from datetime import datetime
 
 app = Flask(__name__, template_folder='../templates')
-app.config['SECRET_KEY'] = 'safwat_mongodb_2026'
+app.config['SECRET_KEY'] = 'safwat_india_2026_final'
 
-# 1. Connect to MongoDB Atlas
-# You must add 'MONGO_URI' to your Vercel Environment Variables
+# Connect to MongoDB Atlas
+# Add 'MONGO_URI' to your Vercel Environment Variables
 client = MongoClient(os.environ.get('MONGO_URI'))
-db = client['safwat_mail']
+db = client['safwat_mail_db']
 users_col = db['users']
 messages_col = db['messages']
 
@@ -33,7 +33,6 @@ def load_user(user_id):
 @app.route('/')
 @login_required
 def dashboard():
-    # Find all messages where recipient is the current user
     inbox = list(messages_col.find({"recipient": current_user.email}).sort("timestamp", -1))
     return render_template('dashboard.html', emails=inbox)
 
@@ -80,7 +79,6 @@ def send_mail():
     file = request.files.get('attachment')
     file_url = None
     if file and file.filename != '':
-        # Use your custom 'safwat' token name
         blob = put(file.filename, file.read(), {
             "access": "public", 
             "token": os.environ.get('safwat')
