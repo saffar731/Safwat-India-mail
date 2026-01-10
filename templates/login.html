@@ -13,16 +13,27 @@
         </div>
 
         {% with messages = get_flashed_messages() %}
-          {% if messages %}<div class="mb-4 text-red-400 text-xs font-bold text-center uppercase">{{ messages[0] }}</div>{% endif %}
+          {% if messages %}
+            <div class="mb-4 text-red-400 text-xs font-bold text-center uppercase">{{ messages[0] }}</div>
+          {% endif %}
         {% endwith %}
 
         <form action="/login" method="POST" class="space-y-6">
-            <input type="email" name="email" class="w-full bg-slate-950 border border-slate-800 p-4 rounded-2xl outline-none focus:ring-1 ring-indigo-500 transition" placeholder="Email" required>
-            <input type="password" name="password" class="w-full bg-slate-950 border border-slate-800 p-4 rounded-2xl outline-none focus:ring-1 ring-indigo-500 transition" placeholder="Password" required>
+            <div class="space-y-1">
+                <label class="text-[10px] font-black uppercase text-slate-500 ml-4">Email Address</label>
+                <input type="email" name="email" class="w-full bg-slate-950 border border-slate-800 p-4 rounded-2xl outline-none focus:ring-1 ring-indigo-500 transition text-white" placeholder="user@safwatindia.com" required>
+            </div>
+            <div class="space-y-1">
+                <label class="text-[10px] font-black uppercase text-slate-500 ml-4">Password</label>
+                <input type="password" name="password" class="w-full bg-slate-950 border border-slate-800 p-4 rounded-2xl outline-none focus:ring-1 ring-indigo-500 transition text-white" placeholder="••••••••" required>
+            </div>
+            
             <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-4 rounded-2xl transition shadow-lg shadow-indigo-600/20 uppercase tracking-widest">Enter System</button>
         </form>
         
-        <p class="text-center mt-8 text-xs text-slate-500">No account? <a href="/register" class="text-indigo-400 font-bold hover:underline">Register</a></p>
+        <p class="text-center mt-8 text-xs text-slate-500">
+            No account? <a href="/register" class="text-indigo-400 font-bold hover:underline">Register</a>
+        </p>
     </div>
 </body>
 </html>
