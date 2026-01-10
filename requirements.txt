@@ -1,6 +1,5 @@
 flask
 flask-login
 vercel-blob
-pymongo
-dnspython
+psycopg2-binary
 werkzeug
