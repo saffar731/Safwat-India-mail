@@ -4,13 +4,14 @@ from flask import Flask, render_template, redirect, url_for, request, flash
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from vercel_blob import put
-from upstash_redis import Redis
+from upstash_redis import Redis  # Vercel KV uses this
 from datetime import datetime
 
 app = Flask(__name__, template_folder='../templates')
-app.config['SECRET_KEY'] = 'safwat_final_fix'
+app.config['SECRET_KEY'] = 'safwat_permanent_key_2026'
 
-# Vercel KV connection via upstash-redis
+# Connect to Vercel KV (Redis)
+# Ensure you have connected the KV storage in your Vercel Dashboard
 redis = Redis.from_env()
 
 login_manager = LoginManager(app)
@@ -38,12 +39,19 @@ def register():
     if request.method == 'POST':
         username = request.form.get('username').lower().strip()
         email = f"{username}@safwatindia.com"
+        
+        # Check KV for existing user
         if redis.hget('email_to_id', email):
-            flash("ID taken")
+            flash("This ID is already registered.")
             return redirect(url_for('register'))
         
         user_id = str(uuid.uuid4())
-        user_data = {"id": user_id, "email": email, "password": generate_password_hash(request.form.get('password'))}
+        user_data = {
+            "id": user_id, 
+            "email": email, 
+            "password": generate_password_hash(request.form.get('password'))
+        }
+        # Save to KV database
         redis.hset('users', user_id, user_data)
         redis.hset('email_to_id', email, user_id)
         return redirect(url_for('login'))
@@ -53,24 +61,33 @@ def register():
 def login():
     if request.method == 'POST':
         email = request.form.get('email').lower().strip()
-        u_id = redis.hget('email_to_id', email)
-        if u_id:
-            u_data = redis.hget('users', u_id)
-            if u_data and check_password_hash(u_data['password'], request.form.get('password')):
-                login_user(User(u_data), remember=True)
+        user_id = redis.hget('email_to_id', email)
+        if user_id:
+            user_data = redis.hget('users', user_id)
+            if user_data and check_password_hash(user_data['password'], request.form.get('password')):
+                login_user(User(user_data), remember=True)
                 return redirect(url_for('dashboard'))
-        flash("Invalid Login")
+        flash("Invalid login credentials")
     return render_template('login.html')
 
 @app.route('/send', methods=['POST'])
 @login_required
 def send_mail():
     file = request.files.get('attachment')
-    f_url = None
+    file_url = None
     if file and file.filename != '':
+        # Use your 'safwat' token
         blob = put(file.filename, file.read(), {"access": "public", "token": os.environ.get('safwat')})
-        f_url = blob['url']
-    msg = {"sender": current_user.email, "recipient": request.form.get('recipient'), "subject": request.form.get('subject'), "body": request.form.get('body'), "file_url": f_url, "time": datetime.now().strftime("%d %b, %H:%M")}
+        file_url = blob['url']
+    
+    msg = {
+        "sender": current_user.email, 
+        "recipient": request.form.get('recipient'), 
+        "subject": request.form.get('subject'), 
+        "body": request.form.get('body'), 
+        "file_url": file_url, 
+        "time": datetime.now().strftime("%d %b, %H:%M")
+    }
     redis.lpush('messages', msg)
     return redirect(url_for('dashboard'))
 
