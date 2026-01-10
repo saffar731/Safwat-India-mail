@@ -1,106 +1,95 @@
 import os
-import json
-from datetime import datetime
 from flask import Flask, render_template, redirect, url_for, request, flash
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from vercel_blob import put
+from datetime import datetime
 
 app = Flask(__name__, template_folder='../templates')
-app.config['SECRET_KEY'] = 'safwat_ultra_secure_2026'
+app.config['SECRET_KEY'] = 'safwat_india_2026'
 
-# --- Auth Setup ---
+# --- Vercel Memory (Note: Resets when app sleeps) ---
+users_db = []
+messages_db = []
+
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
 class User(UserMixin):
-    def __init__(self, u_dict):
-        self.id = u_dict['id']
-        self.username = u_dict['username']
-        self.email = u_dict['email']
-        self.password = u_dict['password']
+    def __init__(self, user_data):
+        self.id = user_data['id']
+        self.email = user_data['email']
 
 @login_manager.user_loader
-def load_user(uid):
-    users = load_db('users.json')
-    u = next((u for u in users if str(u['id']) == str(uid)), None)
-    return User(u) if u else None
+def load_user(user_id):
+    user_data = next((u for u in users_db if str(u['id']) == str(user_id)), None)
+    return User(user_data) if user_data else None
 
-# --- Helpers (JSON files used for demo; use KV or Postgres for real production) ---
-def load_db(file):
-    if not os.path.exists(file): return []
-    with open(file, 'r') as f: return json.load(f)
-
-def save_db(file, data):
-    with open(file, 'w') as f: json.dump(data, f, indent=4)
-
-# --- Routes ---
 @app.route('/')
 @login_required
 def dashboard():
-    all_m = load_db('messages.json')
-    inbox = [m for m in all_m if m['recipient'] == current_user.email]
-    inbox.reverse()
-    return render_template('dashboard.html', emails=inbox)
+    inbox = [m for m in messages_db if m['recipient'] == current_user.email]
+    return render_template('dashboard.html', emails=reversed(inbox))
 
 @app.route('/sent')
 @login_required
 def sent():
-    all_m = load_db('messages.json')
-    outbox = [m for m in all_m if m['sender'] == current_user.email]
-    outbox.reverse()
-    return render_template('sent.html', emails=outbox)
-
-@app.route('/send', methods=['POST'])
-@login_required
-def send_mail():
-    recipient = request.form.get('recipient').lower().strip()
-    file = request.files.get('attachment')
-    blob_url = None
-    
-    if file and file.filename != '':
-        # Upload to Vercel Blob
-        blob = put(file.filename, file.read(), {"access": "public"})
-        blob_url = blob['url']
-    
-    msgs = load_db('messages.json')
-    msgs.append({
-        "sender": current_user.email,
-        "recipient": recipient,
-        "subject": request.form.get('subject'),
-        "body": request.form.get('body'),
-        "file_url": blob_url,
-        "file_name": file.filename if file else None,
-        "time": datetime.now().strftime("%d %b, %H:%M")
-    })
-    save_db('messages.json', msgs)
-    return redirect(url_for('dashboard'))
-
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    if request.method == 'POST':
-        users = load_db('users.json')
-        email = request.form.get('email').lower().strip()
-        user = next((u for u in users if u['email'] == email), None)
-        if user and check_password_hash(user['password'], request.form.get('password')):
-            login_user(User(user))
-            return redirect(url_for('dashboard'))
-        flash('Invalid Credentials')
-    return render_template('login.html')
+    outbox = [m for m in messages_db if m['sender'] == current_user.email]
+    return render_template('sent.html', emails=reversed(outbox))
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        users = load_db('users.json')
         username = request.form.get('username').lower().strip()
         email = f"{username}@safwatindia.com"
-        new_u = {"id": len(users)+1, "username": username, "email": email, "password": generate_password_hash(request.form.get('password'))}
-        users.append(new_u); save_db('users.json', users)
+        if any(u['email'] == email for u in users_db):
+            flash("ID already exists")
+            return redirect(url_for('register'))
+        
+        user_data = {
+            "id": len(users_db) + 1,
+            "email": email,
+            "password": generate_password_hash(request.form.get('password'))
+        }
+        users_db.append(user_data)
         return redirect(url_for('login'))
     return render_template('register.html')
 
-@app.route('/logout')
-def logout(): logout_user(); return redirect(url_for('login'))
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form.get('email').lower().strip()
+        user_data = next((u for u in users_db if u['email'] == email), None)
+        if user_data and check_password_hash(user_data['password'], request.form.get('password')):
+            login_user(User(user_data))
+            return redirect(url_for('dashboard'))
+        flash("Invalid login")
+    return render_template('login.html')
 
-# Vercel requirement
-app = app
+@app.route('/send', methods=['POST'])
+@login_required
+def send_mail():
+    file = request.files.get('attachment')
+    file_url = None
+    if file and file.filename != '':
+        # Using your 'safwat' token from environment variables
+        blob = put(file.filename, file.read(), {
+            "access": "public", 
+            "token": os.environ.get('safwat')
+        })
+        file_url = blob['url']
+
+    messages_db.append({
+        "sender": current_user.email,
+        "recipient": request.form.get('recipient'),
+        "subject": request.form.get('subject'),
+        "body": request.form.get('body'),
+        "file_url": file_url,
+        "time": datetime.now().strftime("%H:%M")
+    })
+    return redirect(url_for('dashboard'))
+
+@app.route('/logout')
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
