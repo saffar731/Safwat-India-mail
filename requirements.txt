@@ -1,5 +1,6 @@
 flask
 flask-login
 vercel-blob
-upstash-redis
+pymongo
+dnspython
 werkzeug
