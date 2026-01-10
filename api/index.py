@@ -8,11 +8,13 @@ from pymongo import MongoClient
 from datetime import datetime
 
 app = Flask(__name__, template_folder='../templates')
-app.config['SECRET_KEY'] = 'safwat_permanent_fix_2026'
+app.config['SECRET_KEY'] = 'safwat_free_tier_2026'
 
-# Connect to MongoDB Atlas via Environment Variable
+# --- MongoDB Connection ---
+# 1. Create a free account at mongodb.com
+# 2. Add your connection string to Vercel Environment Variables as 'MONGO_URI'
 client = MongoClient(os.environ.get('MONGO_URI'))
-db = client['safwat_india_db']
+db = client['safwat_database']
 users_col = db['users']
 messages_col = db['messages']
 
@@ -41,9 +43,8 @@ def register():
         username = request.form.get('username').lower().strip()
         email = f"{username}@safwatindia.com"
         
-        # Checking MongoDB instead of a local file
         if users_col.find_one({"email": email}):
-            flash("This username is already taken")
+            flash("ID already exists")
             return redirect(url_for('register'))
         
         user_id = str(uuid.uuid4())
@@ -63,7 +64,7 @@ def login():
         if user_data and check_password_hash(user_data['password'], request.form.get('password')):
             login_user(User(user_data), remember=True)
             return redirect(url_for('dashboard'))
-        flash("Invalid credentials")
+        flash("Login failed")
     return render_template('login.html')
 
 @app.route('/send', methods=['POST'])
